@@ -85,7 +85,7 @@ h1,h2,p{margin-top:0}
 .timerRing:before{content:"";position:absolute;inset:5px;background:#fff;border-radius:50%}
 .timerText{position:relative;font-weight:1000;font-size:17px;color:#203d78}
 .scorePill{font-weight:1000;background:#fff;border:2px solid #b7caec;border-radius:999px;padding:7px 12px;white-space:nowrap}
-.playField{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:manipulation;background:radial-gradient(ellipse at center,#ffffff50,#6e9bd22a 75%),url("assets/game.gif") center/cover}
+.playField{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;background:radial-gradient(ellipse at center,#ffffff50,#6e9bd22a 75%),url("assets/game.gif") center/cover}
 .playField:after{content:"";position:absolute;inset:0;background:#c8ddf133;pointer-events:none}
 .laneLine{position:absolute;top:0;bottom:0;left:50%;border-left:2px dashed #ffffffa8;z-index:1;pointer-events:none}
 .disc{position:absolute;z-index:2;width:clamp(48px,6vw,78px);height:clamp(48px,6vw,78px);border-radius:50%;border:5px solid #ffffffd9;box-shadow:0 7px 15px #10234b55,inset 0 4px 8px #ffffff85;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:1000;color:#fff;text-shadow:0 1px 3px #0008;cursor:pointer;user-select:none;touch-action:manipulation;animation:approach var(--speed,4s) linear forwards;transform:translate(-50%,-50%) scale(.35)}
@@ -260,7 +260,7 @@ button,.toolbtn,.primary,.secondary,.volumeGroup,.sectionTitle,.question,
  letter-spacing:.3px;text-shadow:0 1px #fff8
 }
 #gameScene .playField:after{z-index:0;background:#c8ddf108}
-#gameScene .disc.ufoDisc{
+#gameScene .disc.ufoDisc{touch-action:none;-webkit-user-select:none;user-select:none;
  position:absolute;z-index:3;
  width:clamp(64px,7vw,94px);height:clamp(48px,5.3vw,70px);
  border:0;border-radius:50%;
@@ -287,7 +287,7 @@ button,.toolbtn,.primary,.secondary,.volumeGroup,.sectionTitle,.question,
 }
 #gameScene .disc.ufoDisc:focus-visible{outline:4px solid #fff;outline-offset:4px}
 #gameScene .disc.ufoDisc.wrongHit{filter:grayscale(.7) brightness(.65);transform:scale(.75)}
-#gameScene .starBonus{
+#gameScene .starBonus{touch-action:none;-webkit-user-select:none;user-select:none;
  position:absolute;z-index:7;width:clamp(72px,8vw,112px);height:clamp(72px,8vw,112px);
  border:0;background:transparent;padding:0;cursor:pointer;
  filter:drop-shadow(0 0 12px #fff8) drop-shadow(0 0 18px #ffd52f);
@@ -685,13 +685,27 @@ function startTeam(team){
  spawnLoop();
 }
 function applyMode(mode){
- if(teams.A.running||teams.B.running){toast("Stop the current round before changing modes.");return}
+ if(mode!=="single" && mode!=="two")return;
+ if(gameMode===mode)return;
+
+ // Allow layout changes at any time without resetting Team A's round.
+ // When switching to One Screen, pause Team B and clear its moving UFOs.
  gameMode=mode;
  $("singleMode").classList.toggle("selected",mode==="single");
  $("twoMode").classList.toggle("selected",mode==="two");
  $("boardB").classList.toggle("hidden",mode!=="two");
- $("boardA").style.flex="1";$("boardB").style.flex="1";
- resetTeam("A");resetTeam("B");
+ $("boardA").style.flex="1";
+ $("boardB").style.flex="1";
+
+ if(mode==="single"){
+  if(teams.B.running){
+   stopTeam("B",false);
+   clearField("B");
+  }
+  $("resultB").classList.remove("show");
+ }else{
+  $("resultB").classList.remove("show");
+ }
 }
 $("singleMode").onclick=()=>applyMode("single");
 $("twoMode").onclick=()=>applyMode("two");
