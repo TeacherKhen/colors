@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#142b68">
+<title>Colors - Teacher Khen's Learning Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--ink:#203052;--cream:#fffdf5;--shadow:0 12px 32px #14234b30;--round:24px}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:"Trebuchet MS","Comic Sans MS",system-ui,sans-serif;color:var(--ink);background:#101c45}
+button{font:inherit;cursor:pointer;border:0;touch-action:manipulation}
+button:focus-visible{outline:4px solid #ffcf36;outline-offset:3px}
+#app{height:100dvh;width:100vw;position:relative;overflow:hidden;background:#162b64}
+.scene{position:absolute;inset:0;display:none;overflow:hidden}
+.scene.active{display:flex}
+#titleScene{align-items:center;justify-content:center;background:#142b68 url("assets/title-page.png") center/cover no-repeat}
+.titleStart{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);padding:15px 42px;border-radius:999px;background:linear-gradient(135deg,#ffdc37,#ff8a27);color:#552c14;font-size:clamp(20px,3vw,34px);font-weight:1000;letter-spacing:.5px;border:5px solid #fff;box-shadow:0 7px 0 #b95720,0 12px 24px #17234b70;text-shadow:0 1px #fff}
+.topbar{position:absolute;z-index:30;top:12px;left:14px;right:14px;display:flex;align-items:center;gap:8px;justify-content:flex-end;flex-wrap:wrap;pointer-events:none}
+.topbar>*{pointer-events:auto}
+.toolbtn{background:#fffdf0eF;color:#24345b;border:2px solid #fff;border-radius:15px;padding:9px 13px;font-weight:900;box-shadow:0 4px 12px #10204b30;min-height:42px}
+.toolbtn:hover{transform:translateY(-1px)}
+.toolbtn.small{min-width:42px;padding:8px 10px}
+.volumeGroup{display:flex;align-items:center;gap:4px;background:#fffdf0ef;border-radius:15px;padding:4px 6px;box-shadow:0 4px 12px #10204b30}
+.volumeGroup span{font-size:12px;font-weight:900;padding:0 4px}
+.volumeGroup button{width:30px;height:30px;border-radius:10px;background:#eaf0ff;font-weight:1000}
+#presentationScene,#activityScene,#gameScene{background:#142b68 url("assets/background.png") center/cover no-repeat}
+#presentationScene:before,#activityScene:before,#gameScene:before{content:"";position:absolute;inset:0;background:#f7fbff35;pointer-events:none}
+.content{position:relative;z-index:2;width:100%;height:100%;display:flex;align-items:center;justify-content:center;padding:76px 24px 24px}
+.panel{background:#fffdf0ed;border:5px solid #fff;border-radius:30px;box-shadow:var(--shadow);padding:clamp(14px,2vw,28px);text-align:center;max-width:min(1100px,94vw);max-height:100%;overflow:auto}
+h1,h2,p{margin-top:0}
+.sectionTitle{font-size:clamp(27px,4vw,48px);font-weight:1000;color:#183a7a;text-shadow:2px 3px 0 #fff;margin:0 0 14px}
+.allPoster{display:block;max-width:min(82vw,1050px);max-height:66vh;object-fit:contain;border-radius:18px;border:4px solid #fff;box-shadow:0 7px 20px #1c347c30;margin:auto}
+/* Presentation slides use the full available screen area. */
+#presentationScene .content{padding:0;align-items:stretch}
+#presentationScene .panel{width:100%;height:100%;max-width:none;max-height:none;border:0;border-radius:0;background:#fffdf0e8;padding:76px 4vw 18px;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+#presentationScene #overviewPanel{background:#fffdf0e8}
+#presentationScene .sectionTitle{font-size:clamp(30px,4vw,54px);margin-bottom:10px;flex:0 0 auto}
+#presentationScene .allPoster{width:100%;height:calc(100% - 70px);max-width:none;max-height:none;object-fit:contain;border:0;border-radius:0;box-shadow:none;margin:0 auto}
+#presentationScene #overviewPanel .row{display:none}
+#presentationScene #revealPanel{background:#fffdf0e8}
+#presentationScene .revealWrap{width:min(84vw,1100px);height:calc(100% - 65px);max-height:none;flex:1;min-height:0}
+#presentationScene .revealWrap img{width:auto;height:100%;max-width:100%;max-height:100%;object-fit:contain;border:0;border-radius:0;box-shadow:0 10px 24px #14234b20;image-rendering:auto}
+#presentationScene .revealTitle{display:none!important;font-size:clamp(28px,3.4vw,46px);margin:0 0 8px}
+#presentationScene #revealPanel .row{display:none}
+#presentationScene .navArrow{top:54%;width:66px;height:82px}
+#presentationScene #prevColor{left:18px}#presentationScene #nextColor{right:18px}
+.pureColorCard{--swatch:#ffd52f;--label:#fff;width:min(52vw,430px);height:min(48vh,420px);min-height:220px;position:relative;overflow:hidden;border-radius:34px;border:9px solid #fff;box-shadow:0 14px 32px #1c347c40,inset 0 0 0 3px #ffffff70;background:radial-gradient(circle at 25% 20%,#ffffff75,transparent 29%),radial-gradient(circle at 80% 85%,#00000020,transparent 35%),var(--swatch);display:flex;align-items:center;justify-content:center;isolation:isolate}
+.pureColorCard:before,.pureColorCard:after{content:"";position:absolute;border-radius:50%;border:22px solid #ffffff45;z-index:-1}
+.pureColorCard:before{width:65%;aspect-ratio:1;left:-15%;top:-28%}.pureColorCard:after{width:48%;aspect-ratio:1;right:-10%;bottom:-25%;border-width:18px}
+.pureColorCard span{font-size:clamp(38px,6vw,76px);font-weight:1000;letter-spacing:2px;color:var(--label);text-shadow:0 4px 0 #0002,0 8px 18px #0003;text-transform:uppercase}
+
+.primary{background:linear-gradient(135deg,#ffdc38,#ff982a);color:#5c3010;border:3px solid #fff;border-radius:999px;padding:12px 28px;font-weight:1000;font-size:clamp(17px,2vw,24px);box-shadow:0 5px 0 #c76522,0 8px 18px #26345b30}
+.secondary{background:#fff;color:#244078;border:3px solid #c6dcff;border-radius:999px;padding:10px 20px;font-weight:900;box-shadow:0 4px 0 #a8c5ee}
+.row{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.revealWrap{width:min(74vw,530px);height:min(67vh,690px);display:flex;align-items:center;justify-content:center}
+.revealWrap img{max-width:100%;max-height:100%;object-fit:contain;border-radius:22px;box-shadow:0 10px 30px #14234b40;border:4px solid #fff}
+.navArrow{position:absolute;z-index:10;top:50%;transform:translateY(-50%);width:60px;height:76px;border-radius:20px;background:#fffdf0ed;color:#23447f;font-size:42px;font-weight:1000;box-shadow:var(--shadow);border:3px solid white}
+#prevColor{left:18px}#nextColor{right:18px}
+.revealTitle{display:none!important;font-size:clamp(24px,3vw,40px);font-weight:1000;margin:0 0 8px;color:#183a7a;text-shadow:1px 2px white}
+.question{font-size:clamp(22px,3vw,38px);font-weight:1000;color:#193b79;margin:0 0 10px}
+.activityPanel{width:min(90vw,920px);min-height:70%;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.activityCard{width:min(50vw,330px);height:min(44vh,370px);min-height:210px;display:flex;align-items:center;justify-content:center;transition:transform .12s ease}
+.activityCard img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 8px 10px #24345b30)}
+.activityCard.spinning{animation:flip .24s linear infinite}
+@keyframes flip{0%{transform:rotateY(0) scale(1)}50%{transform:rotateY(90deg) scale(.86)}100%{transform:rotateY(180deg) scale(1)}}
+.activityResult{font-size:clamp(24px,3vw,38px);font-weight:1000;color:#193b79;margin:8px}
+.gameShell{position:relative;z-index:2;width:100%;height:100%;padding:72px 12px 12px;display:flex;flex-direction:column;gap:8px}
+.gameHeader{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;position:relative;z-index:4}
+.modeToggle,.durationGroup{display:flex;gap:5px;align-items:center;background:#fffdf0ed;border-radius:16px;padding:5px;box-shadow:var(--shadow)}
+.modeToggle button,.durationGroup button{padding:8px 13px;border-radius:12px;background:#eaf0ff;color:#244078;font-weight:900}
+.modeToggle button.selected,.durationGroup button.selected{background:#244e9b;color:white}
+.gameBoards{flex:1;min-height:0;display:flex;gap:8px;position:relative;z-index:3}
+.teamBoard{position:relative;flex:1;min-width:0;min-height:0;background:linear-gradient(180deg,#f9fcffeb,#dbeaffd9);border:4px solid white;border-radius:24px;box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column}
+.teamTop{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;background:#ffffffdc;position:relative;z-index:3}
+.teamName{font-size:clamp(16px,2vw,24px);font-weight:1000;color:#203d78}
+.targetLine{display:flex;align-items:center;gap:7px;font-weight:1000;font-size:clamp(14px,1.8vw,22px)}
+.targetName{padding:5px 13px;border-radius:999px;background:#fff;border:2px solid #b7caec;color:#213d78}
+.targetName b{font-size:1.12em}
+.timerRing{width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:conic-gradient(#ff9d27 var(--progress,100%),#d6e2f7 0);position:relative;flex-shrink:0}
+.timerRing:before{content:"";position:absolute;inset:5px;background:#fff;border-radius:50%}
+.timerText{position:relative;font-weight:1000;font-size:17px;color:#203d78}
+.scorePill{font-weight:1000;background:#fff;border:2px solid #b7caec;border-radius:999px;padding:7px 12px;white-space:nowrap}
+.playField{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:manipulation;background:radial-gradient(ellipse at center,#ffffff50,#6e9bd22a 75%),url("assets/game.gif") center/cover}
+.playField:after{content:"";position:absolute;inset:0;background:#c8ddf133;pointer-events:none}
+.laneLine{position:absolute;top:0;bottom:0;left:50%;border-left:2px dashed #ffffffa8;z-index:1;pointer-events:none}
+.disc{position:absolute;z-index:2;width:clamp(48px,6vw,78px);height:clamp(48px,6vw,78px);border-radius:50%;border:5px solid #ffffffd9;box-shadow:0 7px 15px #10234b55,inset 0 4px 8px #ffffff85;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:1000;color:#fff;text-shadow:0 1px 3px #0008;cursor:pointer;user-select:none;touch-action:manipulation;animation:approach var(--speed,4s) linear forwards;transform:translate(-50%,-50%) scale(.35)}
+.disc.lightText{color:#28334b;text-shadow:0 1px 2px #fff}
+@keyframes approach{0%{transform:translate(-50%,-50%) scale(.3);opacity:.65}100%{transform:translate(-50%,-50%) scale(1.15);opacity:1}}
+.gameControls{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.gameControls button{padding:9px 17px}
+.gameHint{font-size:12px;font-weight:800;color:#294577;text-align:center;background:#ffffffd9;border-radius:12px;padding:5px 10px;align-self:center}
+.resultOverlay{position:absolute;z-index:8;inset:0;background:#14254bc9;display:none;align-items:center;justify-content:center;padding:16px}
+.resultOverlay.show{display:flex}
+.resultBox{background:#fffdf2;border:5px solid #fff;border-radius:28px;padding:24px;min-width:min(80%,400px);text-align:center;box-shadow:0 12px 40px #0005}
+.resultBox h2{font-size:clamp(28px,4vw,46px);color:#20417f;margin:0 0 10px}
+.resultScore{font-size:clamp(22px,3vw,34px);font-weight:1000;margin:8px}
+#toast{position:absolute;z-index:100;bottom:16px;left:50%;transform:translateX(-50%);background:#152d63;color:white;padding:10px 18px;border-radius:999px;font-weight:900;box-shadow:var(--shadow);display:none;max-width:90vw;text-align:center}
+#membershipGate{position:absolute;z-index:200;inset:0;background:linear-gradient(135deg,#10245aee,#273d7fee);display:none;align-items:center;justify-content:center;padding:20px}
+.gateCard{width:min(92vw,420px);background:#fffdf2;border:5px solid white;border-radius:26px;padding:24px;box-shadow:var(--shadow);text-align:center}
+.gateCard h2{margin:0 0 8px;color:#21427e}
+.gateCard input{width:100%;padding:13px;border:2px solid #c6d7f4;border-radius:12px;margin:7px 0;font:inherit}
+#gateMessage{min-height:22px;font-size:13px;font-weight:800;color:#b13c26}
+.hidden{display:none!important}
+@media(max-width:700px){
+ .topbar{left:6px;right:6px;top:6px;gap:5px}.toolbtn{padding:7px 9px;font-size:12px;min-height:36px}.volumeGroup span{display:none}
+ .content{padding:96px 10px 12px}.panel{max-width:98vw}.allPoster{max-width:92vw;max-height:58vh}
+ #presentationScene .content{padding:0}
+ #presentationScene .panel{padding:68px 8px 8px}
+ #presentationScene .allPoster{width:100%;height:calc(100% - 48px);max-width:none;max-height:none}
+ #presentationScene .revealWrap{width:82vw;height:calc(100% - 55px)}
+ #presentationScene .navArrow{width:44px;height:58px;font-size:30px}
+ .pureColorCard{width:min(72vw,390px);height:min(42vh,340px)}
+ .navArrow{width:44px;height:58px;font-size:30px;left:6px!important;right:6px!important}
+ .revealWrap{width:74vw;height:57vh}
+ .gameShell{padding:88px 5px 5px}.gameHeader{gap:5px}.teamTop{padding:5px}.teamName{font-size:14px}.targetLine{font-size:12px;gap:4px}.targetName{padding:4px 7px}.timerRing{width:43px;height:43px}.timerText{font-size:13px}.scorePill{font-size:12px;padding:5px 7px}
+ .disc{width:clamp(38px,10vw,62px);height:clamp(38px,10vw,62px);border-width:3px;font-size:8px}
+ .teamBoard{border-width:2px;border-radius:14px}.gameBoards{gap:4px}
+}
+
+button,.toolbtn,.primary,.secondary,.volumeGroup,.sectionTitle,.question,
+.activityResult,.activityPrompt,.gameHint,.teamName,.targetLine,.scorePill,
+.durationGroup,.modeToggle,.revealTitle {
+  font-family:'Comic Neue','Comic Sans MS',cursive !important;
+  font-weight:800;
+}
+.toolbtn{background:linear-gradient(180deg,#ffffff 0%,#edf4ff 100%);color:#183b78;border:2px solid #fff;border-radius:18px;padding:10px 16px;min-height:46px;box-shadow:0 5px 0 #b8cbe9,0 9px 18px #12234b25;transition:transform .16s ease,box-shadow .16s ease,filter .16s ease}
+.toolbtn:hover,.primary:hover,.secondary:hover{transform:translateY(-2px);filter:brightness(1.04)}
+.toolbtn:active,.primary:active,.secondary:active{transform:translateY(2px);box-shadow:0 2px 0 #9eb4d8}
+.primary{background:linear-gradient(135deg,#ffe45a 0%,#ffb52f 52%,#ff8b32 100%);color:#60320c;border:3px solid #fff;border-radius:999px;padding:13px 30px;font-size:clamp(18px,2vw,25px);box-shadow:0 6px 0 #bd6429,0 10px 20px #26345b30;text-shadow:0 1px #fff8}
+.secondary{background:linear-gradient(180deg,#fff 0%,#e8f1ff 100%);color:#244078;border:3px solid #fff;border-radius:999px;padding:11px 22px;font-size:clamp(16px,1.7vw,21px);box-shadow:0 5px 0 #a9c2e8,0 8px 16px #26345b22}
+.volumeGroup{border:2px solid #fff;border-radius:17px;background:#ffffffed;box-shadow:0 5px 14px #10204b25;padding:4px 7px}
+.volumeGroup button{border-radius:11px;background:linear-gradient(180deg,#f4f8ff,#dfeaff);color:#244078;font-family:'Comic Neue',cursive;font-weight:800}
+#presentationScene #overviewPanel{padding:0;background:#f8fbff;justify-content:center}
+#presentationScene #overviewPanel .allPoster{display:block;width:100vw;height:100vh;max-width:none;max-height:none;object-fit:contain;border:0;border-radius:0;box-shadow:none;margin:0;background:#f8fbff}
+#presentationScene .content{padding:0}
+#presentationScene .panel{padding:0}
+#activityScene .activityPanel{width:min(90vw,980px);min-height:72%;padding:clamp(20px,4vw,48px)}
+#activityScene .sectionTitle{font-family:'Comic Neue','Comic Sans MS',cursive!important;font-size:clamp(34px,5vw,62px);font-weight:800;letter-spacing:.2px;margin-bottom:22px}
+#activityScene .activityCard{width:min(42vw,350px);height:auto;aspect-ratio:1;min-height:0;display:flex;align-items:center;justify-content:center}
+#activityScene .pureColorCard{width:100%;height:100%;min-height:0;aspect-ratio:1;border-radius:50%;border:10px solid #fff;box-shadow:0 15px 35px #20345b35,inset 0 0 0 4px #ffffff80;background:radial-gradient(circle at 30% 23%,#ffffff88,transparent 28%),radial-gradient(circle at 72% 82%,#00000022,transparent 40%),var(--swatch);}
+#activityScene .pureColorCard:before,#activityScene .pureColorCard:after{border-radius:50%;border-color:#ffffff32}
+#activityScene .pureColorCard span{display:none!important}
+#activityScene .activityResult{font-family:'Comic Neue','Comic Sans MS',cursive!important;font-size:clamp(34px,4.4vw,54px);font-weight:800;color:#193b79;margin:18px 8px;min-height:1.25em}
+#activityScene .row{gap:16px;margin-top:18px}
+@media(max-width:700px){
+ #presentationScene #overviewPanel .allPoster{width:100vw;height:100dvh;object-fit:contain}
+ #activityScene .activityCard{width:min(64vw,300px)}
+ #activityScene .pureColorCard{border-width:7px}
+ .toolbtn{border-radius:13px;padding:7px 10px;min-height:38px}
+ .primary{padding:11px 22px}
+}
+
+
+/* Refined smart-board layout and controls */
+.topbar{
+  top:10px;right:14px;left:auto;max-width:calc(100vw - 28px);
+  width:max-content;padding:7px 9px;gap:7px;justify-content:center;
+  background:linear-gradient(180deg,#fffefaF5,#eaf2ffF2);
+  border:3px solid #fff;border-radius:22px;
+  box-shadow:0 5px 0 #a9c1e4,0 10px 24px #10234b35;
+}
+#presentationScene .topbar{z-index:40}
+#presentationScene #overviewPanel .allPoster{
+  width:100vw;height:calc(100dvh - 82px);max-width:none;max-height:none;
+  margin:82px auto 0;object-fit:contain;background:#f8fbff;
+}
+#presentationScene #revealPanel{padding-top:82px}
+#presentationScene .revealWrap{height:calc(100% - 82px);width:min(90vw,1300px)}
+#presentationScene .revealWrap img{height:100%;width:auto;max-width:100%;object-fit:contain;image-rendering:auto}
+#presentationScene .revealTitle{display:none!important}
+#activityScene .activityPanel{
+  width:min(94vw,1320px);height:min(82vh,820px);min-height:0;
+  padding:clamp(18px,3vw,42px);display:flex;justify-content:center;
+}
+.activityLayout{width:100%;height:100%;display:grid;grid-template-columns:minmax(260px,.9fr) minmax(360px,1.1fr);gap:clamp(20px,4vw,60px);align-items:center}
+.activityRandomizer{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;border:3px solid #e2edff;border-radius:28px;background:linear-gradient(145deg,#ffffffd9,#edf5ffe8);padding:18px;box-shadow:inset 0 2px 12px #ffffff}
+.activityEyebrow,.sentenceLabel{font-family:'Comic Neue','Comic Sans MS',cursive;font-size:clamp(15px,1.5vw,20px);font-weight:800;letter-spacing:1.4px;color:#5270a3}
+.activitySmallNote{font:700 clamp(15px,1.5vw,19px) 'Comic Neue','Comic Sans MS',cursive;color:#58709b}
+#activityScene .activityCard{width:min(30vw,390px);height:auto;aspect-ratio:1;min-height:0;max-width:100%;perspective:900px}
+#activityScene .pureColorCard{width:100%;height:100%;min-height:0;aspect-ratio:1;border-radius:50%;border:12px solid white;box-shadow:0 15px 34px #1e376340,inset 0 0 0 4px #ffffff80;transition:background .08s linear;}
+#activityScene .pureColorCard:before,#activityScene .pureColorCard:after{border-color:#ffffff38}
+#activityScene .activityCard.spinning .pureColorCard{animation:colorFlip .32s linear infinite}
+@keyframes colorFlip{0%{transform:rotateY(0deg) scale(1)}45%{transform:rotateY(165deg) scale(.9)}55%{transform:rotateY(195deg) scale(.9)}100%{transform:rotateY(360deg) scale(1)}}
+.activitySpeaking{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:clamp(18px,3vh,32px);min-width:0}
+#activityScene .sectionTitle{font-size:clamp(34px,4.2vw,60px);line-height:1.12;margin:0;text-align:center}
+.sentenceCard{border:4px solid #fff;border-radius:28px;background:linear-gradient(180deg,#fffefa,#f0f6ff);padding:clamp(20px,3vw,38px) 14px;text-align:center;box-shadow:0 8px 0 #d3e1f7,0 12px 25px #1e376320}
+#activityScene .activityResult{font-size:clamp(36px,4.4vw,62px);margin:8px 0 0;min-height:1.2em;color:#173c7c}
+.activityButtons{margin:0!important;gap:12px}
+.activityButtons button{min-width:125px}
+/* Two independent touch fields share the screen evenly. */
+#gameScene,#gameScene *{font-family:'Comic Neue','Comic Sans MS',cursive!important}
+.gameShell{padding:78px 12px 10px;gap:8px}
+.gameHeader{background:#ffffffd9;border:3px solid white;border-radius:20px;padding:5px 9px;align-self:center;box-shadow:0 5px 16px #10234b25}
+.gameBoards{gap:10px}
+.teamBoard{background:linear-gradient(180deg,#ffffffed,#e8f2ffdf);border:4px solid #fff;box-shadow:0 8px 24px #0c1c4550}
+.teamTop{min-height:66px;background:#fffefaed;border-bottom:2px solid #d6e5ff}
+.teamName,.targetLine,.scorePill,.timerText,.gameControls button,.modeToggle button,.durationGroup button{font-family:'Comic Neue','Comic Sans MS',cursive!important;font-weight:800}
+.teamName{font-size:clamp(18px,2.1vw,27px)}
+.targetLine{font-size:clamp(15px,1.8vw,22px)}
+.targetName{font-size:1.08em;color:#1c3e7a;border:3px solid #d3e2fb;box-shadow:0 2px 6px #1b37651a}
+.playField{background: url("assets/game.gif") center/cover no-repeat,linear-gradient(135deg,#8ac9ff,#273c85);isolation:isolate}
+.playField:after{background:#c8ddf10c;z-index:0}
+.disc{z-index:2;translate:-50% -50%;animation:none;transform:translate(0,0) scale(.28);width:clamp(48px,5.5vw,82px);height:clamp(48px,5.5vw,82px);border-width:5px;box-shadow:0 8px 18px #061a4770,inset 0 4px 9px #ffffffa0;}
+.gameControls{padding:6px;background:#ffffffd9;border-top:2px solid #d6e5ff}
+.gameControls button{font-size:clamp(15px,1.5vw,20px);padding:8px 18px}
+.resultOverlay{background:#10265bd9;backdrop-filter:blur(3px)}
+.resultBox{font-family:'Comic Neue','Comic Sans MS',cursive;border:6px solid #fff;box-shadow:0 14px 40px #0007}
+.resultBox h2,.resultScore{font-family:'Comic Neue','Comic Sans MS',cursive!important;font-weight:800}
+.gameHint{font-size:clamp(13px,1.2vw,17px);padding:5px 14px}
+@media(max-width:760px){
+ .topbar{top:5px;right:5px;max-width:calc(100vw - 10px);padding:4px;gap:4px;border-width:2px;border-radius:14px}
+ #presentationScene #overviewPanel .allPoster{height:calc(100dvh - 70px);margin-top:70px}
+ #presentationScene #revealPanel{padding-top:70px}
+ #presentationScene .revealWrap{height:calc(100% - 70px)}
+ #activityScene .activityPanel{width:96vw;height:calc(100dvh - 86px);padding:12px}
+ .activityLayout{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:10px}
+ .activityRandomizer{padding:8px;gap:8px;border-radius:18px}
+ #activityScene .activityCard{width:min(36vw,270px)}
+ #activityScene .pureColorCard{border-width:7px}
+ #activityScene .sectionTitle{font-size:clamp(23px,4vw,38px)}
+ #activityScene .activityResult{font-size:clamp(27px,4vw,40px)}
+ .activityButtons{gap:6px}
+ .activityButtons button{min-width:0;padding:9px 12px;font-size:14px}
+ .gameShell{padding:72px 4px 4px}.gameBoards{gap:4px}.teamTop{gap:4px;padding:4px}.teamName{font-size:13px}.targetLine{font-size:11px;gap:3px}.targetName{padding:3px 5px}.timerRing{width:40px;height:40px}.timerText{font-size:12px}.scorePill{font-size:12px;padding:4px 6px}.gameControls{gap:4px;padding:3px}.gameControls button{padding:7px 9px;font-size:12px}.disc{width:clamp(34px,8vw,54px);height:clamp(34px,8vw,54px);border-width:3px}
+}
+@media(max-width:520px){.activityLayout{grid-template-columns:.8fr 1.2fr}.activityEyebrow{font-size:11px}.activitySmallNote{font-size:11px}.sentenceCard{padding:16px 6px}.activityButtons{flex-direction:column}.activityButtons button{width:100%}}
+
+
+/* Game polish update: no center divider, UFO color discs, speed selector and bonus effects. */
+#gameScene .laneLine{display:none!important}
+#gameScene .targetName{
+  font-family:'Comic Neue','Comic Sans MS',cursive!important;
+  text-transform:lowercase!important;
+  font-weight:900;
+}
+#gameScene .teamName{font-family:'Comic Neue','Comic Sans MS',cursive!important}
+#gameScene .gameHeader{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+#gameScene .speedGroup{
+ display:flex;align-items:center;gap:5px;padding:6px 9px;
+ background:#fffefa;border:2px solid #d5e3fa;border-radius:16px;
+ box-shadow:0 3px 10px #142b5420;font-weight:900;color:#234478
+}
+#gameScene .speedGroup span{padding:0 4px;font-size:14px}
+#gameScene .speedGroup button{
+ border:2px solid #d4e2f7;border-radius:12px;padding:7px 12px;
+ background:linear-gradient(#fff,#eaf2ff);color:#294776;
+ font:900 14px 'Trebuchet MS',Arial,sans-serif;cursor:pointer
+}
+#gameScene .speedGroup button.selected{
+ color:#fff;background:linear-gradient(180deg,#477bd0,#214b91);
+ border-color:#214b91;box-shadow:0 3px 0 #17396f
+}
+#gameScene .gameControls button,#gameScene .modeToggle button,#gameScene .durationGroup button{
+ font-family:'Trebuchet MS',Arial,sans-serif!important;font-weight:900;
+ letter-spacing:.3px;text-shadow:0 1px #fff8
+}
+#gameScene .playField:after{z-index:0;background:#c8ddf108}
+#gameScene .disc.ufoDisc{
+ position:absolute;z-index:3;
+ width:clamp(64px,7vw,94px);height:clamp(48px,5.3vw,70px);
+ border:0;border-radius:50%;
+ background:
+  radial-gradient(ellipse at 50% 17%,#ffffffb8 0 7%,transparent 24%),
+  radial-gradient(ellipse at 50% 40%,#ffffff48 0 12%,transparent 45%),
+  linear-gradient(180deg,color-mix(in srgb,var(--ufo-color) 75%,white) 0%,var(--ufo-color) 48%,color-mix(in srgb,var(--ufo-color) 78%,black) 100%);
+ box-shadow:0 0 0 3px #ffffffd9,0 0 15px 5px color-mix(in srgb,var(--ufo-glow) 72%,transparent),
+ inset 0 7px 9px #ffffffa8,inset 0 -7px 12px #0005;
+ clip-path:ellipse(50% 48% at 50% 52%);
+ padding:0;overflow:visible;
+}
+#gameScene .disc.ufoDisc:before{
+ content:"";position:absolute;left:18%;right:18%;top:-12%;height:48%;
+ border-radius:50% 50% 42% 42%;
+ background:linear-gradient(180deg,#ffffffef,#dceeffaa 48%,#ffffff28);
+ border:2px solid #ffffffd9;
+ box-shadow:inset 0 3px 6px #fff,0 2px 5px #0003;
+}
+#gameScene .disc.ufoDisc:after{
+ content:"";position:absolute;left:10%;right:10%;bottom:13%;height:12%;
+ border-radius:50%;background:linear-gradient(90deg,transparent,#fffef0,#fff,#fffef0,transparent);
+ box-shadow:0 0 10px 3px #ffffffa8;
+}
+#gameScene .disc.ufoDisc:focus-visible{outline:4px solid #fff;outline-offset:4px}
+#gameScene .disc.ufoDisc.wrongHit{filter:grayscale(.7) brightness(.65);transform:scale(.75)}
+#gameScene .starBonus{
+ position:absolute;z-index:7;width:clamp(72px,8vw,112px);height:clamp(72px,8vw,112px);
+ border:0;background:transparent;padding:0;cursor:pointer;
+ filter:drop-shadow(0 0 12px #fff8) drop-shadow(0 0 18px #ffd52f);
+ animation:bonusStarPulse .72s ease-in-out infinite alternate;
+ touch-action:manipulation
+}
+#gameScene .starBonus img{width:100%;height:100%;object-fit:contain;pointer-events:none}
+@keyframes bonusStarPulse{from{transform:scale(.82) rotate(-8deg)}to{transform:scale(1.12) rotate(8deg)}}
+#gameScene .pointFloat{
+ position:absolute;z-index:9;pointer-events:none;
+ color:#fff;font:1000 clamp(30px,4vw,54px) 'Trebuchet MS',Arial,sans-serif;
+ -webkit-text-stroke:1px #ffffff;
+ text-shadow:0 3px 0 #173a72,0 0 12px #fff,0 5px 15px #001b54;
+ animation:pointRise .9s ease-out forwards
+}
+@keyframes pointRise{0%{opacity:0;transform:translateY(18px) scale(.65)}15%{opacity:1;transform:translateY(0) scale(1.12)}100%{opacity:0;transform:translateY(-58px) scale(.95)}}
+@media(max-width:760px){
+ #gameScene .gameHeader{gap:5px;padding:5px}
+ #gameScene .speedGroup{gap:3px;padding:4px 5px}
+ #gameScene .speedGroup span{font-size:12px}
+ #gameScene .speedGroup button{padding:6px 8px;font-size:12px}
+ #gameScene .disc.ufoDisc{width:clamp(50px,9vw,72px);height:clamp(39px,7vw,56px)}
+ #gameScene .starBonus{width:64px;height:64px}
+}
+
+
+/* Requested final UI refinements: labeled fullscreen and two speaking prompts. */
+.fullscreenBtn{white-space:nowrap;font-size:clamp(12px,1.05vw,15px);padding:9px 13px;min-width:max-content}
+.sentencePractice{display:flex;flex-direction:column;gap:clamp(12px,2vh,22px);padding:clamp(16px,2.3vw,30px) clamp(14px,2vw,24px)}
+.sentencePair{display:flex;flex-direction:column;align-items:center;gap:5px;width:100%}
+.sentenceQuestion{font-family:'Comic Neue','Comic Sans MS',cursive;font-size:clamp(22px,2.45vw,34px);line-height:1.12;font-weight:800;color:#24477f;white-space:nowrap}
+.sentenceAnswer{font-family:'Comic Neue','Comic Sans MS',cursive;font-size:clamp(27px,3.15vw,43px);line-height:1.12;font-weight:800;color:#173c7c;white-space:nowrap}
+.sentenceDivider{width:82%;height:2px;background:linear-gradient(90deg,transparent,#c9d9f2,transparent)}
+@media(max-width:760px){.fullscreenBtn{font-size:11px;padding:7px 9px}.sentenceQuestion{font-size:clamp(16px,3vw,23px)}.sentenceAnswer{font-size:clamp(20px,3.5vw,28px)}}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <section id="titleScene" class="scene active">
+    <button class="titleStart" id="startLesson">▶ START LESSON</button>
+  </section>
+
+  <section id="presentationScene" class="scene">
+    <div class="topbar">
+      <button class="toolbtn" id="presentBtn">▶ Present</button>
+      <button class="toolbtn" id="goActivityBtn">Activity ➜</button>
+      <button class="toolbtn fullscreenBtn" id="fullBtn" title="Full screen">⛶ FULL SCREEN</button>
+      <div class="volumeGroup"><span>Music</span><button id="musicDown">−</button><button id="musicUp">+</button></div>
+      <div class="volumeGroup"><span>Sound</span><button id="sfxDown">−</button><button id="sfxUp">+</button></div>
+      <button class="toolbtn" id="logoutBtn">↪ Log out</button>
+    </div>
+    <div class="content">
+      <div class="panel" id="overviewPanel">
+        <img class="allPoster" src="assets/all.png" alt="All ten colors">
+        
+      </div>
+      <div class="panel hidden" id="revealPanel">
+        <div class="revealWrap"><img id="colorCard" src="assets/01_Yellow.webp" alt="yellow flashcard. What color is it? It’s yellow."></div>
+        <span id="revealCount" class="hidden">1 / 10</span>
+      </div>
+    </div>
+    <button class="navArrow hidden" id="prevColor" aria-label="Previous color">◀</button>
+    <button class="navArrow hidden" id="nextColor" aria-label="Next color">▶</button>
+  </section>
+
+  <section id="activityScene" class="scene">
+    <div class="topbar">
+      <button class="toolbtn fullscreenBtn" id="fullBtn2" title="Full screen">⛶ FULL SCREEN</button>
+      <button class="toolbtn" data-go="presentationScene">◀ Lesson</button>
+      <button class="toolbtn" data-go="gameScene">Game ➜</button>
+      <button class="toolbtn" id="logoutBtn2">↪ Log out</button>
+    </div>
+    <div class="content">
+      <div class="panel activityPanel">
+        <div class="activityLayout">
+          <div class="activityRandomizer">
+            <div class="activityEyebrow">COLOR RANDOMIZER</div>
+            <div class="activityCard" id="randomCard">
+              <div class="pureColorCard" id="pureColorCard" style="--swatch:#ffd52f;--label:#fff" aria-label="Random color"></div>
+            </div>
+            <div class="activitySmallNote">Spin and discover a color!</div>
+          </div>
+          <div class="activitySpeaking">
+            <h1 class="sectionTitle">Let's Talk About Colors!</h1>
+            <div class="sentenceCard sentencePractice">
+              <div class="sentencePair">
+                <div class="sentenceQuestion">What color is it?</div>
+                <div class="sentenceAnswer" id="identifySentence">It's ______.</div>
+              </div>
+              <div class="sentenceDivider"></div>
+              <div class="sentencePair">
+                <div class="sentenceQuestion">What color do you like?</div>
+                <div class="sentenceAnswer" id="preferenceSentence">I like ______.</div>
+              </div>
+            </div>
+            <div class="row activityButtons">
+              <button class="primary" id="randomStart">▶ START</button>
+              <button class="primary" id="randomStop" disabled>■ STOP</button>
+              <button class="secondary" id="restoreColors">↻ RESTORE</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="gameScene" class="scene">
+    <div class="topbar">
+      <button class="toolbtn fullscreenBtn" id="fullBtn3" title="Full screen">⛶ FULL SCREEN</button>
+      <button class="toolbtn" data-go="activityScene">◀ Activity</button>
+      <button class="toolbtn" id="logoutBtn3">↪ Log out</button>
+    </div>
+    <div class="gameShell">
+      <div class="gameHeader">
+        <div class="modeToggle"><button id="singleMode">One Screen</button><button id="twoMode" class="selected">Two Teams</button></div>
+        <div class="durationGroup"><span style="font-weight:900;padding:0 4px">Time</span>
+          <button data-min="1" class="selected">1</button><button data-min="2">2</button><button data-min="3">3</button><button data-min="4">4</button><button data-min="5">5</button><span style="font-weight:900">min</span>
+        </div>
+        <div class="speedGroup" aria-label="Disc movement speed"><span>Speed</span><button data-speed="slow">Slow</button><button data-speed="average" class="selected">Average</button><button data-speed="fast">Fast</button></div>
+      </div>
+      <div class="gameBoards" id="gameBoards">
+        <div class="teamBoard" id="boardA" data-team="A">
+          <div class="teamTop">
+            <div class="teamName">TEAM A</div>
+            <div class="targetLine"><span class="targetName" id="targetA">GREEN</span><button class="toolbtn small randomTarget" data-team="A" title="Randomize target">🎲</button></div>
+            <div class="scorePill">⭐ <span id="scoreA">0</span></div>
+            <div class="timerRing" id="ringA"><span class="timerText" id="timeA">1:00</span></div>
+          </div>
+          <div class="playField" id="fieldA"></div>
+          <div class="gameControls"><button class="primary startTeam" data-team="A">▶ START</button><button class="secondary stopTeam" data-team="A">■ STOP</button><button class="secondary resetTeam" data-team="A">↻ RESET</button></div>
+          <div class="resultOverlay" id="resultA"><div class="resultBox"><h2>TEAM A!</h2><div class="resultScore" id="finalA">Score: 0</div><button class="primary replayTeam" data-team="A">PLAY AGAIN</button></div></div>
+        </div>
+        <div class="teamBoard hidden" id="boardB" data-team="B">
+          <div class="teamTop">
+            <div class="teamName">TEAM B</div>
+            <div class="targetLine"><span class="targetName" id="targetB">BLUE</span><button class="toolbtn small randomTarget" data-team="B" title="Randomize target">🎲</button></div>
+            <div class="scorePill">⭐ <span id="scoreB">0</span></div>
+            <div class="timerRing" id="ringB"><span class="timerText" id="timeB">1:00</span></div>
+          </div>
+          <div class="playField" id="fieldB"></div>
+          <div class="gameControls"><button class="primary startTeam" data-team="B">▶ START</button><button class="secondary stopTeam" data-team="B">■ STOP</button><button class="secondary resetTeam" data-team="B">↻ RESET</button></div>
+          <div class="resultOverlay" id="resultB"><div class="resultBox"><h2>TEAM B!</h2><div class="resultScore" id="finalB">Score: 0</div><button class="primary replayTeam" data-team="B">PLAY AGAIN</button></div></div>
+        </div>
+      </div>
+      <div class="gameHint">Tap the named color: +1 point. Wrong color: −1 point. A shining star after every 5 correct taps is worth +3!</div>
+    </div>
+  </section>
+  <div id="toast"></div>
+
+  <div id="membershipGate">
+    <div class="gateCard">
+      <h2>Teacher Khen's Learning Hub</h2>
+      <p style="font-weight:800">Please log in with your active premium account to play this lesson.</p>
+      <form id="loginForm">
+        <input id="loginEmail" type="email" placeholder="Email address" required autocomplete="username">
+        <input id="loginPassword" type="password" placeholder="Password" required autocomplete="current-password">
+        <button class="primary" type="submit" style="width:100%;margin-top:8px">LOG IN</button>
+      </form>
+      <div id="gateMessage"></div>
+      <button class="secondary" id="retryMembership">Check membership again</button>
+    </div>
+  </div>
+</div>
+
+<audio id="musicAudio" src="assets/music.mp3" loop preload="none"></audio>
+<audio id="tapAudio" src="assets/tap.mp3" preload="auto"></audio>
+<audio id="randomizerAudio" src="assets/randomizer.mp3" preload="auto" loop></audio>
+<audio id="blingAudio" src="assets/bling.mp3" preload="auto"></audio>
+
+<script>
+/* ============================================================
+   PREMIUM CONNECTOR
+   Add the same Supabase project URL and publishable/anon key
+   used by your Learning Hub. Never put a service-role key here.
+   ============================================================ */
+const SUPABASE_URL = "https://onigbrcsfcbuporhylxv.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_MMXsHQKzKYn0mAA3MQOlWA_pEdCS-r3";
+const HUB_URL = "https://teacherkhen.com/";
+let supabaseClient = null;
+let signedInUser = null;
+let premiumOK = false;
+let communityAuthorized = false;
+let communityLessonData = null;
+
+const colors = [
+ {name:"Yellow",file:"assets/01_Yellow.webp",hex:"#ffd52f"},
+ {name:"Green",file:"assets/02_Green.webp",hex:"#28a745"},
+ {name:"Blue",file:"assets/03_Blue.webp",hex:"#168be8"},
+ {name:"Purple",file:"assets/04_Purple.webp",hex:"#813cce"},
+ {name:"Red",file:"assets/05_Red.webp",hex:"#ef3038"},
+ {name:"Pink",file:"assets/06_Pink.webp",hex:"#f05aab"},
+ {name:"White",file:"assets/07_White.webp",hex:"#f8f8f2",light:true},
+ {name:"Orange",file:"assets/08_Orange.webp",hex:"#f28a20"},
+ {name:"Black",file:"assets/09_Black.webp",hex:"#20232c"},
+ {name:"Brown",file:"assets/10_Brown.webp",hex:"#88502b"}
+];
+const $ = id => document.getElementById(id);
+let currentScene = "titleScene";
+function toast(message){const t=$("toast");t.textContent=message;t.style.display="block";clearTimeout(toast._timer);toast._timer=setTimeout(()=>t.style.display="none",2300)}
+function showScene(id){document.querySelectorAll(".scene").forEach(s=>s.classList.toggle("active",s.id===id));currentScene=id}
+document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>showScene(b.dataset.go)));
+$("goActivityBtn").addEventListener("click",()=>showScene("activityScene"));
+$("startLesson").addEventListener("click",()=>showScene("presentationScene"));
+$("fullBtn").onclick=$("fullBtn2").onclick=$("fullBtn3").onclick=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()};
+
+/* Audio controls: background music plays only during the game. */
+const music=$("musicAudio"),tapSound=$("tapAudio"),randomizerSound=$("randomizerAudio"),blingSound=$("blingAudio");
+let musicVolume=.35,sfxVolume=.8;
+function updateAudio(){music.volume=musicVolume;tapSound.volume=sfxVolume;randomizerSound.volume=sfxVolume;blingSound.volume=sfxVolume}
+function startGameMusic(){if(musicVolume>0)music.play().catch(()=>toast("Tap START again if your browser blocked the music."))}
+function stopGameMusic(){music.pause();music.currentTime=0}
+$("musicUp").onclick=()=>{musicVolume=Math.min(1,musicVolume+.1);updateAudio();toast("Music volume: "+Math.round(musicVolume*100)+"%")};
+$("musicDown").onclick=()=>{musicVolume=Math.max(0,musicVolume-.1);updateAudio();toast("Music volume: "+Math.round(musicVolume*100)+"%")};
+$("sfxUp").onclick=()=>{sfxVolume=Math.min(1,sfxVolume+.1);updateAudio();toast("Sound volume: "+Math.round(sfxVolume*100)+"%")};
+$("sfxDown").onclick=()=>{sfxVolume=Math.max(0,sfxVolume-.1);updateAudio();toast("Sound volume: "+Math.round(sfxVolume*100)+"%")};
+function playTap(){if(sfxVolume<=0)return;tapSound.currentTime=0;tapSound.play().catch(()=>{})}
+function playBling(){if(sfxVolume<=0)return;blingSound.currentTime=0;blingSound.play().catch(()=>{})}
+function startRandomizerSound(){if(sfxVolume<=0)return;randomizerSound.currentTime=0;randomizerSound.play().catch(()=>{})}
+function stopRandomizerSound(){randomizerSound.pause();randomizerSound.currentTime=0}
+updateAudio();
+
+/* Presentation: overview first, then individual flashcards. */
+let colorIndex=0,presenting=false;
+function showColor(i){colorIndex=Math.max(0,Math.min(colors.length-1,i));$("colorCard").src=colors[colorIndex].file;$("colorCard").alt=colors[colorIndex].name.toLowerCase()+" flashcard. What color is it? It’s "+colors[colorIndex].name.toLowerCase()+".";$("revealCount").textContent=(colorIndex+1)+" / 10";$("prevColor").classList.toggle("hidden",colorIndex===0);$("nextColor").classList.toggle("hidden",colorIndex===9)}
+function openPresentation(){presenting=true;$("overviewPanel").classList.add("hidden");$("revealPanel").classList.remove("hidden");showColor(0);$("presentBtn").textContent="▦ All Colors"}
+function closePresentation(){presenting=false;$("revealPanel").classList.add("hidden");$("overviewPanel").classList.remove("hidden");$("prevColor").classList.add("hidden");$("nextColor").classList.add("hidden");$("presentBtn").textContent="▶ Present"}
+$("presentBtn").onclick=()=>presenting?closePresentation():openPresentation();
+$("prevColor").onclick=()=>showColor(colorIndex-1);
+$("nextColor").onclick=()=>{if(colorIndex===9)closePresentation();else showColor(colorIndex+1)};
+
+/* Random color speaking activity: fast flip on the left, sentence frame on the right. */
+let remaining=[...colors],spinTimer=null,currentRandom=0;
+function paintPureColor(item){const card=$("pureColorCard");card.style.setProperty("--swatch",item.hex);card.style.setProperty("--label",item.light?"#26334d":"#ffffff")}
+function drawUnique(){if(!remaining.length){stopRandomizer();toast("All 10 colors have been used. Press RESTORE to play again.");return}const pick=Math.floor(Math.random()*remaining.length);const item=remaining.splice(pick,1)[0];currentRandom=colors.indexOf(item);paintPureColor(item);$("identifySentence").textContent="It's ______.";$("preferenceSentence").textContent="I like ______."}
+function stopRandomizer(){if(spinTimer){clearInterval(spinTimer);spinTimer=null}stopRandomizerSound();$("randomCard").classList.remove("spinning");$("randomStart").disabled=false;$("randomStop").disabled=true}
+$("randomStart").onclick=()=>{if(spinTimer)return;if(!remaining.length){toast("Press RESTORE to use the colors again.");return}$("randomCard").classList.add("spinning");$("randomStart").disabled=true;$("randomStop").disabled=false;startRandomizerSound();spinTimer=setInterval(()=>{const preview=colors[Math.floor(Math.random()*colors.length)];paintPureColor(preview)},75)};
+$("randomStop").onclick=()=>{stopRandomizer();drawUnique()};
+$("restoreColors").onclick=()=>{stopRandomizer();remaining=[...colors];paintPureColor(colors[0]);$("identifySentence").textContent="It's ______.";$("preferenceSentence").textContent="I like ______.";toast("All 10 colors restored!")};
+/* Game: each team has its own target, score, timer, field and independent touch handlers. */
+let gameMode="single",durationMinutes=1;
+const teams={
+ A:{score:0,target:"Green",seconds:60,timer:null,spawn:null,bursts:[],running:false,spawnCount:0,correctTaps:0},
+ B:{score:0,target:"Blue",seconds:60,timer:null,spawn:null,bursts:[],running:false,spawnCount:0,correctTaps:0}
+};
+let movementSpeed="average";
+const speedSettings={
+ slow:{minDuration:5200,maxDuration:6500,minSpawn:720,maxSpawn:1050},
+ average:{minDuration:3300,maxDuration:4500,minSpawn:500,maxSpawn:780},
+ fast:{minDuration:1900,maxDuration:2700,minSpawn:360,maxSpawn:600}
+};
+function teamUI(team){
+ const t=teams[team];
+ $("score"+team).textContent=t.score;
+ $("target"+team).textContent=t.target.toLowerCase();
+ $("target"+team).style.setProperty("--target-color",colors.find(c=>c.name===t.target)?.hex||"#28a745");
+ const m=Math.floor(t.seconds/60),s=t.seconds%60;
+ $("time"+team).textContent=m+":"+String(s).padStart(2,"0");
+ const total=durationMinutes*60;
+ const pct=Math.max(0,Math.min(100,t.seconds/total*100));
+ $("ring"+team).style.setProperty("--progress",pct+"%");
+}
+function randomTarget(team){
+ const options=colors.filter(c=>c.name!==teams[team].target);
+ teams[team].target=options[Math.floor(Math.random()*options.length)].name;
+ teamUI(team);
+}
+function clearField(team){$("field"+team).querySelectorAll(".disc,.starBonus,.pointFloat").forEach(d=>d.remove())}
+function showPoint(field,text){
+ const pop=document.createElement("div");
+ pop.className="pointFloat";
+ pop.textContent=text;
+ pop.style.left=(20+Math.random()*60)+"%";
+ pop.style.top=(28+Math.random()*38)+"%";
+ field.appendChild(pop);
+ setTimeout(()=>pop.remove(),950);
+}
+function spawnBonusStar(team){
+ const field=$("field"+team);
+ if(!teams[team].running)return;
+ const star=document.createElement("button");
+ star.type="button";
+ star.className="starBonus";
+ star.setAttribute("aria-label","Bonus star: plus 3 points");
+ star.innerHTML='<img src="assets/star-bonus.png" alt="">';
+ star.style.left=(15+Math.random()*70)+"%";
+ star.style.top=(16+Math.random()*66)+"%";
+ star.addEventListener("pointerdown",ev=>{
+  ev.preventDefault();ev.stopPropagation();
+  if(!teams[team].running||!star.isConnected)return;
+  teams[team].score+=3;
+  $("score"+team).textContent=teams[team].score;
+  showPoint(field,"+3");
+  playBling();
+  star.remove();
+ });
+ field.appendChild(star);
+ setTimeout(()=>star.remove(),6500);
+}
+function resetTeam(team){
+ const t=teams[team];
+ stopTeam(team,false);
+ t.score=0;t.seconds=durationMinutes*60;t.spawnCount=0;t.correctTaps=0;
+ clearField(team);
+ $("result"+team).classList.remove("show");
+ teamUI(team);
+}
+function stopTeam(team,showResult=true){
+ const t=teams[team],wasRunning=t.running;
+ if(t.timer)clearInterval(t.timer);
+ if(t.spawn)clearTimeout(t.spawn);
+ if(t.bursts){t.bursts.forEach(clearTimeout);t.bursts=[]}
+ t.timer=null;t.spawn=null;t.running=false;
+ if(showResult&&wasRunning){
+  $("final"+team).textContent="Score: "+t.score;
+  $("result"+team).classList.add("show");
+ }
+ if(!teams.A.running&&!teams.B.running)stopGameMusic();
+}
+function spawnDisc(team){
+ const t=teams[team],field=$("field"+team);
+ if(!t.running)return;
+ t.spawnCount++;
+ // Two out of every three discs are always the correct target.
+ // Each team follows the same correct-disc ratio, preventing an uneven mix.
+ const isCorrect=(t.spawnCount%3)!==0;
+ let item;
+ if(isCorrect)item=colors.find(c=>c.name===t.target);
+ else{
+  const distractors=colors.filter(c=>c.name!==t.target);
+  item=distractors[Math.floor(Math.random()*distractors.length)];
+ }
+ const disc=document.createElement("button");
+ disc.type="button";
+ disc.className="disc ufoDisc";
+ disc.style.setProperty("--ufo-color",item.hex);
+ disc.style.setProperty("--ufo-glow",item.hex);
+ disc.setAttribute("aria-label",item.name+" color UFO");
+ disc.title=item.name.toLowerCase();
+ const w=field.clientWidth,h=field.clientHeight;
+ const edge=Math.floor(Math.random()*4);let x,y,dx,dy;
+ if(edge===0){x=Math.random()*w;y=-55;dx=(Math.random()-.5)*w;dy=h+110}
+ else if(edge===1){x=w+55;y=Math.random()*h;dx=-w-110;dy=(Math.random()-.5)*h}
+ else if(edge===2){x=Math.random()*w;y=h+55;dx=(Math.random()-.5)*w;dy=-h-110}
+ else{x=-55;y=Math.random()*h;dx=w+110;dy=(Math.random()-.5)*h}
+ disc.style.left=x+"px";disc.style.top=y+"px";
+ disc.addEventListener("pointerdown",ev=>{
+  ev.preventDefault();ev.stopPropagation();
+  if(!t.running||!disc.isConnected)return;
+  if(item.name===t.target){
+   t.score++;t.correctTaps++;
+   $("score"+team).textContent=t.score;
+   showPoint(field,"+1");
+   playTap();
+   disc.remove();
+   if(t.correctTaps%5===0)spawnBonusStar(team);
+  }else{
+   t.score--;
+   $("score"+team).textContent=t.score;
+   showPoint(field,"−1");
+   disc.classList.add("wrongHit");
+   setTimeout(()=>disc.remove(),140);
+  }
+ });
+ field.appendChild(disc);
+ const cfg=speedSettings[movementSpeed];
+ const duration=cfg.minDuration+Math.random()*(cfg.maxDuration-cfg.minDuration);
+ const animation=disc.animate([
+  {transform:"translate(0,0) scale(.48)",opacity:.98},
+  {transform:`translate(${dx*.48}px,${dy*.48}px) scale(.86)`,opacity:1,offset:.55},
+  {transform:`translate(${dx}px,${dy}px) scale(1.08)`,opacity:.95}
+ ],{duration,easing:"linear",fill:"forwards"});
+ animation.onfinish=()=>disc.remove();
+}
+function startTeam(team){
+ const t=teams[team];if(t.running)return;
+ $("result"+team).classList.remove("show");
+ if(t.seconds<=0)t.seconds=durationMinutes*60;
+ t.running=true;teamUI(team);startGameMusic();
+ t.timer=setInterval(()=>{
+  if(!t.running)return;
+  t.seconds--;teamUI(team);
+  if(t.seconds<=0)stopTeam(team,true);
+ },1000);
+ const spawnLoop=()=>{
+  if(!t.running)return;
+  spawnDisc(team);
+  if(Math.random()<.34){
+   const burst=setTimeout(()=>{if(t.running)spawnDisc(team)},180+Math.random()*280);
+   t.bursts??=[];t.bursts.push(burst);
+  }
+  const cfg=speedSettings[movementSpeed];
+  t.spawn=setTimeout(spawnLoop,cfg.minSpawn+Math.random()*(cfg.maxSpawn-cfg.minSpawn));
+ };
+ spawnLoop();
+}
+function applyMode(mode){
+ if(teams.A.running||teams.B.running){toast("Stop the current round before changing modes.");return}
+ gameMode=mode;
+ $("singleMode").classList.toggle("selected",mode==="single");
+ $("twoMode").classList.toggle("selected",mode==="two");
+ $("boardB").classList.toggle("hidden",mode!=="two");
+ $("boardA").style.flex="1";$("boardB").style.flex="1";
+ resetTeam("A");resetTeam("B");
+}
+$("singleMode").onclick=()=>applyMode("single");
+$("twoMode").onclick=()=>applyMode("two");
+document.querySelectorAll("[data-min]").forEach(btn=>btn.onclick=()=>{
+ if(teams.A.running||teams.B.running){toast("Stop the round before changing the timer.");return}
+ durationMinutes=Number(btn.dataset.min);
+ document.querySelectorAll("[data-min]").forEach(b=>b.classList.toggle("selected",b===btn));
+ resetTeam("A");resetTeam("B");
+});
+document.querySelectorAll("[data-speed]").forEach(btn=>btn.onclick=()=>{
+ movementSpeed=btn.dataset.speed;
+ document.querySelectorAll("[data-speed]").forEach(b=>b.classList.toggle("selected",b===btn));
+});
+document.querySelectorAll(".randomTarget").forEach(b=>b.onclick=()=>randomTarget(b.dataset.team));
+document.querySelectorAll(".startTeam").forEach(b=>b.onclick=()=>startTeam(b.dataset.team));
+document.querySelectorAll(".stopTeam").forEach(b=>b.onclick=()=>stopTeam(b.dataset.team,true));
+document.querySelectorAll(".resetTeam").forEach(b=>b.onclick=()=>resetTeam(b.dataset.team));
+document.querySelectorAll(".replayTeam").forEach(b=>b.onclick=()=>{resetTeam(b.dataset.team);startTeam(b.dataset.team)});
+teamUI("A");teamUI("B");
+applyMode("two");
+$("gameScene").addEventListener("click",()=>{});
+document.querySelectorAll(".teamBoard").forEach(board=>board.addEventListener("contextmenu",e=>e.preventDefault()));
+
+/* Premium membership check. Uses the Hub's learning_hub_memberships table. */
+function showGate(message=""){ $("membershipGate").style.display="flex";$("gateMessage").textContent=message; }
+function hideGate(){ $("membershipGate").style.display="none"; }
+async function verifyPremiumMembership(session){
+  if(communityAuthorized){premiumOK=true;hideGate();return true}
+  if(!session?.user){premiumOK=false;signedInUser=null;showGate("Please log in to continue.");return false}
+  signedInUser=session.user;
+  try{
+    // Allow active memberships with no expiry date (for example, a lifetime/manual grant).
+    const now = new Date().toISOString();
+    const {data,error}=await supabaseClient.from("learning_hub_memberships")
+      .select("user_id,status,plan,expires_at")
+      .eq("user_id",session.user.id)
+      .eq("status","active")
+      .in("plan",["monthly","yearly","premium"])
+      .or(`expires_at.is.null,expires_at.gt.${now}`)
+      .limit(1);
+    if(error)throw error;
+    premiumOK=Array.isArray(data)&&data.length>0;
+    if(premiumOK){hideGate();return true}
+    showGate("You are logged in, but this account has no active premium membership.");
+    return false;
+  }catch(err){
+    console.error("Premium membership verification failed:",err);
+    premiumOK=false;
+    const detail = err?.message || "Unknown database error";
+    showGate("Login worked, but premium access could not be checked: " + detail);
+    return false;
+  }
+}
+async function logoutUser(){
+  if(supabaseClient){await supabaseClient.auth.signOut()}
+  signedInUser=null;premiumOK=false;stopTeam("A",false);stopTeam("B",false);showGate("You have been logged out.");
+}
+["logoutBtn","logoutBtn2","logoutBtn3"].forEach(id=>$(id).addEventListener("click",logoutUser));
+$("retryMembership").onclick=async()=>{if(!supabaseClient){showGate("Add your Supabase URL and publishable key in the configuration section.");return}const {data}=await supabaseClient.auth.getSession();await verifyPremiumMembership(data.session)};
+$("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();if(!supabaseClient){$("gateMessage").textContent="Add your Supabase URL and publishable key in the configuration section.";return}
+ $("gateMessage").textContent="Checking your account...";
+ const {data,error}=await supabaseClient.auth.signInWithPassword({email:$("loginEmail").value.trim(),password:$("loginPassword").value});
+ if(error){$("gateMessage").textContent=error.message;return}
+ await verifyPremiumMembership(data.session);
+});
+async function initPremium(){
+ if(!window.supabase||SUPABASE_URL.startsWith("PASTE_")||SUPABASE_PUBLISHABLE_KEY.startsWith("PASTE_")){
+   showGate("Premium connector setup needed: add your existing Supabase URL and publishable key in index.html.");return;
+ }
+ supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+ const {data,error}=await supabaseClient.auth.getSession();
+ if(error){showGate("Unable to restore your session. Please log in.");return}
+ await verifyPremiumMembership(data.session);
+ supabaseClient.auth.onAuthStateChange((_event,session)=>{
+   // Defer the membership query until after Supabase releases its auth callback lock.
+   Promise.resolve().then(()=>verifyPremiumMembership(session));
+ });
+}
+initPremium();
+
+/* ============================================================
+   TEACHER KHEN COMMUNITY CONNECTOR — COLORS LESSON PREMIUM
+   Community validates the signed-in member and Premium access
+   through the community-lesson Edge Function before sending this
+   lesson payload. This bridge only accepts messages from the
+   official Community website and the opener that launched us.
+   ============================================================ */
+const COLORS_COMMUNITY_ORIGINS = new Set([
+  "https://teacherkhen.com",
+  "https://www.teacherkhen.com"
+]);
+const COLORS_COMMUNITY_PROTOCOL = {
+  ready: "TK_COLORSLESSON_READY",
+  load: "TK_COLORSLESSON_LESSON",
+  loaded: "TK_COLORSLESSON_LOADED",
+  error: "TK_COLORSLESSON_ERROR"
+};
+const COLORS_COMMUNITY_ALLOWED = [
+  "yellow","green","blue","purple","red",
+  "pink","white","orange","black","brown"
+];
+function validColorsCommunityLesson(data){
+  return !!data && !Array.isArray(data) &&
+    data.game === "colors-lesson" && data.version === 1 &&
+    Array.isArray(data.colors) && data.colors.length === 10 &&
+    new Set(data.colors).size === 10 &&
+    data.colors.every(color => COLORS_COMMUNITY_ALLOWED.includes(color));
+}
+function sendColorsCommunityReady(){
+  if(!window.opener || window.opener.closed || location.hash !== "#tk-community") return;
+  const referrerOrigin = (()=>{try{return new URL(document.referrer).origin}catch(_){return ""}})();
+  if(!COLORS_COMMUNITY_ORIGINS.has(referrerOrigin)) return;
+  window.opener.postMessage({type:COLORS_COMMUNITY_PROTOCOL.ready}, referrerOrigin);
+}
+window.addEventListener("message", event=>{
+  if(!COLORS_COMMUNITY_ORIGINS.has(event.origin) || event.source !== window.opener) return;
+  if(event.data?.type !== COLORS_COMMUNITY_PROTOCOL.load) return;
+  const lesson = event.data.lesson;
+  if(!validColorsCommunityLesson(lesson)){
+    event.source.postMessage({type:COLORS_COMMUNITY_PROTOCOL.error,message:"Invalid Colors Lesson JSON."},event.origin);
+    return;
+  }
+  communityLessonData = lesson;
+  communityAuthorized = true;
+  premiumOK = true;
+  hideGate();
+  event.source.postMessage({type:COLORS_COMMUNITY_PROTOCOL.loaded,game:"colors-lesson",version:1},event.origin);
+  toast("Community Premium lesson loaded!");
+});
+if(document.readyState === "loading"){
+  document.addEventListener("DOMContentLoaded",sendColorsCommunityReady,{once:true});
+}else{
+  sendColorsCommunityReady();
+}
+</script>
+</body>
+</html>
