@@ -13,7 +13,7 @@
 :root{--ink:#203052;--cream:#fffdf5;--shadow:0 12px 32px #14234b30;--round:24px}
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:"Trebuchet MS","Comic Sans MS",system-ui,sans-serif;color:var(--ink);background:#101c45}
-button{font:inherit;cursor:pointer;border:0;touch-action:manipulation}
+button{font:inherit;cursor:pointer;border:0;touch-action:none;-webkit-user-select:none;user-select:none}
 button:focus-visible{outline:4px solid #ffcf36;outline-offset:3px}
 #app{height:100dvh;width:100vw;position:relative;overflow:hidden;background:#162b64}
 .scene{position:absolute;inset:0;display:none;overflow:hidden}
@@ -85,6 +85,8 @@ h1,h2,p{margin-top:0}
 .timerRing:before{content:"";position:absolute;inset:5px;background:#fff;border-radius:50%}
 .timerText{position:relative;font-weight:1000;font-size:17px;color:#203d78}
 .scorePill{font-weight:1000;background:#fff;border:2px solid #b7caec;border-radius:999px;padding:7px 12px;white-space:nowrap}
+.teamBoard{touch-action:pan-y;}
+.gameControls button,.randomTarget,.teamTop button{touch-action:none;-webkit-user-select:none;user-select:none;}
 .playField{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;background:radial-gradient(ellipse at center,#ffffff50,#6e9bd22a 75%),url("assets/game.gif") center/cover}
 .playField:after{content:"";position:absolute;inset:0;background:#c8ddf133;pointer-events:none}
 .laneLine{position:absolute;top:0;bottom:0;left:50%;border-left:2px dashed #ffffffa8;z-index:1;pointer-events:none}
@@ -287,7 +289,18 @@ button,.toolbtn,.primary,.secondary,.volumeGroup,.sectionTitle,.question,
 }
 #gameScene .disc.ufoDisc:focus-visible{outline:4px solid #fff;outline-offset:4px}
 #gameScene .disc.ufoDisc.wrongHit{filter:grayscale(.7) brightness(.65);transform:scale(.75)}
-#gameScene .starBonus{touch-action:none;-webkit-user-select:none;user-select:none;
+#gameScene .asteroidHazard{
+ position:absolute;z-index:8;width:clamp(50px,6vw,76px);height:clamp(50px,6vw,76px);
+ min-width:0;min-height:0;box-sizing:border-box;
+ padding:0;border:0;border-radius:50%;background:transparent!important;
+ opacity:.68;appearance:none;-webkit-appearance:none;
+ cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none;
+ -webkit-tap-highlight-color:transparent;
+ filter:drop-shadow(0 1px 2px #0005);
+}
+#gameScene .asteroidHazard img{display:block;width:100%;height:100%;object-fit:contain;background:transparent!important;opacity:1;pointer-events:none;-webkit-user-drag:none}
+#gameScene .asteroidHazard:active{filter:brightness(1.08) drop-shadow(0 1px 3px #0006)}
+.starBonus{touch-action:none;-webkit-user-select:none;user-select:none;
  position:absolute;z-index:7;width:clamp(72px,8vw,112px);height:clamp(72px,8vw,112px);
  border:0;background:transparent;padding:0;cursor:pointer;
  filter:drop-shadow(0 0 12px #fff8) drop-shadow(0 0 18px #ffd52f);
@@ -457,6 +470,7 @@ button,.toolbtn,.primary,.secondary,.volumeGroup,.sectionTitle,.question,
 <audio id="tapAudio" src="assets/tap.mp3" preload="auto"></audio>
 <audio id="randomizerAudio" src="assets/randomizer.mp3" preload="auto" loop></audio>
 <audio id="blingAudio" src="assets/bling.mp3" preload="auto"></audio>
+<audio id="wrongAudio" src="assets/wrong.mp3" preload="auto"></audio>
 
 <script>
 /* ============================================================
@@ -495,9 +509,9 @@ $("startLesson").addEventListener("click",()=>showScene("presentationScene"));
 $("fullBtn").onclick=$("fullBtn2").onclick=$("fullBtn3").onclick=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()};
 
 /* Audio controls: background music plays only during the game. */
-const music=$("musicAudio"),tapSound=$("tapAudio"),randomizerSound=$("randomizerAudio"),blingSound=$("blingAudio");
+const music=$("musicAudio"),tapSound=$("tapAudio"),randomizerSound=$("randomizerAudio"),blingSound=$("blingAudio"),wrongSound=$("wrongAudio");
 let musicVolume=.35,sfxVolume=.8;
-function updateAudio(){music.volume=musicVolume;tapSound.volume=sfxVolume;randomizerSound.volume=sfxVolume;blingSound.volume=sfxVolume}
+function updateAudio(){music.volume=musicVolume;tapSound.volume=sfxVolume;randomizerSound.volume=sfxVolume;blingSound.volume=sfxVolume;wrongSound.volume=sfxVolume}
 function startGameMusic(){if(musicVolume>0)music.play().catch(()=>toast("Tap START again if your browser blocked the music."))}
 function stopGameMusic(){music.pause();music.currentTime=0}
 $("musicUp").onclick=()=>{musicVolume=Math.min(1,musicVolume+.1);updateAudio();toast("Music volume: "+Math.round(musicVolume*100)+"%")};
@@ -506,6 +520,7 @@ $("sfxUp").onclick=()=>{sfxVolume=Math.min(1,sfxVolume+.1);updateAudio();toast("
 $("sfxDown").onclick=()=>{sfxVolume=Math.max(0,sfxVolume-.1);updateAudio();toast("Sound volume: "+Math.round(sfxVolume*100)+"%")};
 function playTap(){if(sfxVolume<=0)return;tapSound.currentTime=0;tapSound.play().catch(()=>{})}
 function playBling(){if(sfxVolume<=0)return;blingSound.currentTime=0;blingSound.play().catch(()=>{})}
+function playWrong(){if(sfxVolume<=0)return;const sound=wrongSound.cloneNode();sound.volume=sfxVolume;sound.play().catch(()=>{})}
 function startRandomizerSound(){if(sfxVolume<=0)return;randomizerSound.currentTime=0;randomizerSound.play().catch(()=>{})}
 function stopRandomizerSound(){randomizerSound.pause();randomizerSound.currentTime=0}
 updateAudio();
@@ -662,6 +677,74 @@ function spawnDisc(team){
  ],{duration,easing:"linear",fill:"forwards"});
  animation.onfinish=()=>disc.remove();
 }
+
+function spawnAsteroid(team){
+ const t=teams[team],field=$("field"+team);
+ if(!t.running || t.asteroidActive || Date.now()<(t.asteroidCooldownUntil||0))return;
+
+ // One small asteroid at a time per team; leave a gap before the next pass.
+ t.asteroidActive=true;
+ t.asteroidCooldownUntil=Date.now()+7500+Math.random()*4500;
+
+ const asteroid=document.createElement("button");
+ asteroid.type="button";
+ asteroid.className="asteroidHazard";
+ const asteroidImage=document.createElement("img");
+ asteroidImage.src="assets/asteroid.webp";
+ asteroidImage.alt="";
+ asteroidImage.draggable=false;
+ asteroid.appendChild(asteroidImage);
+ asteroid.setAttribute("aria-label","Asteroid hazard: minus 2 points");
+ asteroid.title="Asteroid: −2 points";
+
+ const w=field.clientWidth,h=field.clientHeight;
+ // Travel fully across the field from one edge to the opposite edge.
+ const horizontal=Math.random()<.5;
+ let x,y,dx,dy;
+ if(horizontal){
+  const fromLeft=Math.random()<.5;
+  x=fromLeft?-52:w+52;
+  y=20+Math.random()*Math.max(1,h-40);
+  dx=fromLeft?w+104:-(w+104);
+  dy=(Math.random()-.5)*Math.min(100,h*.22);
+ }else{
+  const fromTop=Math.random()<.5;
+  x=20+Math.random()*Math.max(1,w-40);
+  y=fromTop?-52:h+52;
+  dx=(Math.random()-.5)*Math.min(100,w*.22);
+  dy=fromTop?h+104:-(h+104);
+ }
+ asteroid.style.left=x+"px";
+ asteroid.style.top=y+"px";
+
+ let resolved=false;
+ const finish=()=>{
+  if(resolved)return;
+  resolved=true;
+  asteroid.remove();
+  t.asteroidActive=false;
+ };
+ asteroid.addEventListener("pointerdown",ev=>{
+  ev.preventDefault();ev.stopPropagation();
+  if(!t.running||!asteroid.isConnected||resolved)return;
+  t.score-=2;
+  $("score"+team).textContent=t.score;
+  showPoint(field,"−2");
+  playWrong();
+  finish();
+ });
+
+ field.appendChild(asteroid);
+ // Quick pass-by, then disappear; no lingering or repeated overlap.
+ const duration=2100+Math.random()*700;
+ const animation=asteroid.animate([
+  {transform:"translate(0,0) rotate(0deg) scale(.78)",opacity:0},
+  {transform:`translate(${dx*.12}px,${dy*.12}px) rotate(45deg) scale(.86)`,opacity:.78,offset:.12},
+  {transform:`translate(${dx*.88}px,${dy*.88}px) rotate(315deg) scale(.86)`,opacity:.72,offset:.88},
+  {transform:`translate(${dx}px,${dy}px) rotate(360deg) scale(.78)`,opacity:0}
+ ],{duration,easing:"linear",fill:"forwards"});
+ animation.onfinish=finish;
+}
 function startTeam(team){
  const t=teams[team];if(t.running)return;
  $("result"+team).classList.remove("show");
@@ -675,6 +758,8 @@ function startTeam(team){
  const spawnLoop=()=>{
   if(!t.running)return;
   spawnDisc(team);
+  // Asteroids are occasional independent hazards in each team's own field.
+  if(Math.random()<.07)spawnAsteroid(team);
   if(Math.random()<.34){
    const burst=setTimeout(()=>{if(t.running)spawnDisc(team)},180+Math.random()*280);
    t.bursts??=[];t.bursts.push(burst);
