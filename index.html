@@ -456,6 +456,81 @@ button,.toolbtn,.primary,.secondary,.volumeGroup,.sectionTitle,.question,
   #spellingScene .spell-heading p{font-size:12px;line-height:1.15}
 }
 
+
+
+/* Smart-board viewport fit: reserve a clear lower lane for spelling answers
+   and give the final-game play fields the maximum practical screen height. */
+@media (pointer:coarse) and (orientation:landscape) {
+  #spellingScene .spell-shell{
+    padding:68px 14px 8px;
+    gap:6px;
+  }
+  #spellingScene .spell-workspace{
+    min-height:0;
+  }
+  #spellingScene .spell-answer-area{
+    bottom:10px;
+    min-height:96px;
+    padding:7px 10px;
+  }
+  #spellingScene .spell-flying-letter{
+    width:clamp(72px,6.2vw,108px);
+    height:clamp(66px,5.8vw,96px);
+  }
+  #gameScene .gameShell{
+    height:100%;
+    min-height:0;
+    padding:68px 8px 8px;
+    gap:5px;
+  }
+  #gameScene .gameHeader{
+    flex:0 0 auto;
+    gap:6px;
+    padding:4px 7px;
+  }
+  #gameScene .gameBoards{
+    flex:1 1 0;
+    min-height:0;
+    gap:8px;
+  }
+  #gameScene .teamBoard{
+    min-height:0;
+  }
+  #gameScene .teamTop{
+    flex:0 0 auto;
+    min-height:54px;
+    padding:4px 8px;
+  }
+  #gameScene .playField{
+    flex:1 1 0;
+    min-height:0;
+  }
+  #gameScene .gameControls{
+    flex:0 0 auto;
+    padding:3px;
+  }
+  #gameScene .gameHint{
+    flex:0 0 auto;
+    margin:0;
+  }
+}
+
+/* Keep the final-game field spacious on large, shorter smart-board displays. */
+@media (min-width:761px) and (max-height:850px) {
+  #gameScene .gameShell{
+    padding-top:66px;
+    padding-bottom:6px;
+    gap:5px;
+  }
+  #gameScene .teamTop{
+    min-height:52px;
+    padding:3px 8px;
+  }
+  #gameScene .gameControls{
+    padding:3px;
+  }
+}
+
 </style>
 </head>
 <body>
@@ -796,10 +871,12 @@ function buildSpellWord(item) {
   }
   spellLetterItems = mixed;
   spellAnswer = Array(word.length).fill(null);
+  // Keep all flying letters in the upper part of the workspace.
+  // The lower area is reserved for the answer boxes on touch displays.
   const positions = [
-    [14,35],[30,24],[47,34],[64,24],[82,36],
-    [22,59],[40,51],[59,59],[77,53],[91,62],
-    [10,72],[90,23]
+    [12,20],[37,20],[63,20],[88,20],
+    [12,42],[37,42],[63,42],[88,42],
+    [12,63],[37,63],[63,63],[88,63]
   ];
   $("spellLetterBank").innerHTML = mixed.map((entry, index) => {
     const [left, top] = positions[index % positions.length];
@@ -1033,7 +1110,7 @@ function spawnAsteroid(team){
 
  // One small asteroid at a time per team; leave a gap before the next pass.
  t.asteroidActive=true;
- t.asteroidCooldownUntil=Date.now()+7500+Math.random()*4500;
+ t.asteroidCooldownUntil=Date.now()+4200+Math.random()*2200;
 
  const asteroid=document.createElement("button");
  asteroid.type="button";
@@ -1108,7 +1185,7 @@ function startTeam(team){
   if(!t.running)return;
   spawnDisc(team);
   // Asteroids are occasional independent hazards in each team's own field.
-  if(Math.random()<.07)spawnAsteroid(team);
+  if(Math.random()<.22)spawnAsteroid(team);
   if(Math.random()<.34){
    const burst=setTimeout(()=>{if(t.running)spawnDisc(team)},180+Math.random()*280);
    t.bursts??=[];t.bursts.push(burst);
