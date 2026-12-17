@@ -263,8 +263,10 @@ button,.toolbtn,.primary,.secondary,.volumeGroup,.sectionTitle,.question,
 }
 #gameScene .playField:after{z-index:0;background:#c8ddf108}
 #gameScene .disc.ufoDisc{touch-action:none;-webkit-user-select:none;user-select:none;
+ -webkit-tap-highlight-color:transparent;pointer-events:auto;
  position:absolute;z-index:3;
- width:clamp(64px,7vw,94px);height:clamp(48px,5.3vw,70px);
+ /* Larger invisible hit target makes moving UFOs much easier for several players. */
+ width:clamp(104px,9vw,124px);height:clamp(82px,7vw,98px);
  border:0;border-radius:50%;
  background:
   radial-gradient(ellipse at 50% 17%,#ffffffb8 0 7%,transparent 24%),
@@ -272,7 +274,8 @@ button,.toolbtn,.primary,.secondary,.volumeGroup,.sectionTitle,.question,
   linear-gradient(180deg,color-mix(in srgb,var(--ufo-color) 75%,white) 0%,var(--ufo-color) 48%,color-mix(in srgb,var(--ufo-color) 78%,black) 100%);
  box-shadow:0 0 0 3px #ffffffd9,0 0 15px 5px color-mix(in srgb,var(--ufo-glow) 72%,transparent),
  inset 0 7px 9px #ffffffa8,inset 0 -7px 12px #0005;
- clip-path:ellipse(50% 48% at 50% 52%);
+ /* Do not clip the button: clipping also clipped its touch hit-area. */
+ clip-path:none;border-radius:50%;
  padding:0;overflow:visible;
 }
 #gameScene .disc.ufoDisc:before{
@@ -529,6 +532,20 @@ button,.toolbtn,.primary,.secondary,.volumeGroup,.sectionTitle,.question,
   #gameScene .gameControls{
     padding:3px;
   }
+}
+
+
+/* Smart-board multi-touch hardening: independent pointer input for up to four players. */
+#gameScene, #gameScene .gameShell, #gameScene .gameBoards,
+#gameScene .teamBoard, #gameScene .playField { touch-action:none; }
+#gameScene button, #gameScene .ufoDisc, #gameScene .starBonus,
+#gameScene .asteroidHazard { touch-action:none; -webkit-tap-highlight-color:transparent; }
+#gameScene .playField:after { pointer-events:none; }
+#gameScene .ufoDisc { min-width:104px; min-height:82px; }
+#gameScene .randomTarget { min-width:48px; min-height:48px; }
+@media(max-width:760px){
+ #gameScene .disc.ufoDisc{width:clamp(88px,13vw,108px);height:clamp(70px,10vw,86px)}
+ #gameScene .ufoDisc{min-width:88px;min-height:70px}
 }
 
 </style>
@@ -1218,23 +1235,37 @@ function applyMode(mode){
   $("resultB").classList.remove("show");
  }
 }
-$("singleMode").onclick=()=>applyMode("single");
-$("twoMode").onclick=()=>applyMode("two");
-document.querySelectorAll("[data-min]").forEach(btn=>btn.onclick=()=>{
+// Use Pointer Events for every game control. Pointer Events support several
+// simultaneous fingers on a smart board; no shared "active touch" state is used.
+function bindGamePointer(button, action){
+ button.addEventListener("pointerdown",ev=>{
+  if(ev.button!==undefined && ev.button!==0)return;
+  ev.preventDefault();
+  ev.stopPropagation();
+  action(ev);
+ },{passive:false});
+ // Keep keyboard activation available without firing a second action after touch.
+ button.addEventListener("click",ev=>{
+  if(ev.detail===0){ev.preventDefault();action(ev);}
+ });
+}
+bindGamePointer($("singleMode"),()=>applyMode("single"));
+bindGamePointer($("twoMode"),()=>applyMode("two"));
+document.querySelectorAll("[data-min]").forEach(btn=>bindGamePointer(btn,()=>{
  if(teams.A.running||teams.B.running){toast("Stop the round before changing the timer.");return}
  durationMinutes=Number(btn.dataset.min);
  document.querySelectorAll("[data-min]").forEach(b=>b.classList.toggle("selected",b===btn));
  resetTeam("A");resetTeam("B");
-});
-document.querySelectorAll("[data-speed]").forEach(btn=>btn.onclick=()=>{
+}));
+document.querySelectorAll("[data-speed]").forEach(btn=>bindGamePointer(btn,()=>{
  movementSpeed=btn.dataset.speed;
  document.querySelectorAll("[data-speed]").forEach(b=>b.classList.toggle("selected",b===btn));
-});
-document.querySelectorAll(".randomTarget").forEach(b=>b.onclick=()=>randomTarget(b.dataset.team));
-document.querySelectorAll(".startTeam").forEach(b=>b.onclick=()=>startTeam(b.dataset.team));
-document.querySelectorAll(".stopTeam").forEach(b=>b.onclick=()=>stopTeam(b.dataset.team,true));
-document.querySelectorAll(".resetTeam").forEach(b=>b.onclick=()=>resetTeam(b.dataset.team));
-document.querySelectorAll(".replayTeam").forEach(b=>b.onclick=()=>{resetTeam(b.dataset.team);startTeam(b.dataset.team)});
+}));
+document.querySelectorAll(".randomTarget").forEach(b=>bindGamePointer(b,()=>randomTarget(b.dataset.team)));
+document.querySelectorAll(".startTeam").forEach(b=>bindGamePointer(b,()=>startTeam(b.dataset.team)));
+document.querySelectorAll(".stopTeam").forEach(b=>bindGamePointer(b,()=>stopTeam(b.dataset.team,true)));
+document.querySelectorAll(".resetTeam").forEach(b=>bindGamePointer(b,()=>resetTeam(b.dataset.team)));
+document.querySelectorAll(".replayTeam").forEach(b=>bindGamePointer(b,()=>{resetTeam(b.dataset.team);startTeam(b.dataset.team)}));
 teamUI("A");teamUI("B");
 applyMode("two");
 $("gameScene").addEventListener("click",()=>{});
